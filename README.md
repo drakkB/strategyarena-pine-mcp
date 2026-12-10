@@ -1,11 +1,22 @@
 # `strategyarena-pine-mcp` (v1.0.0)
 
+[![drakkB/strategyarena-pine-mcp MCP server](https://glama.ai/mcp/servers/drakkB/strategyarena-pine-mcp/badges/score.svg)](https://glama.ai/mcp/servers/drakkB/strategyarena-pine-mcp)
+
 Local, 100% offline **Model Context Protocol (MCP) stdio server & CLI** for **Pine Script (v4, v5 & v6)** compilation, 4-probe differential execution-bias scanning, 15×15 parameter cliff mapping on pre-cut training candles, and 80/20 causal sealed evaluation.
 
 - **Engine**: Strategy Arena `sa-pine-vm` WebAssembly (`292-sca`, SHA-256 `f96756f3…`), identical to the [Strategy Arena online judge](https://strategyarena.io/en/strategy-judge).
 - **Zero external npm dependencies** (`dependencies: {}`, Node.js 18+).
 - **Zero network calls at runtime**: your Pine Script code, CSV candles and results never leave your machine. No tool places broker orders, opens TradingView, publishes code or initiates a payment.
 - **6 embedded Binance spot markets (`data/v4` up to Dec 2026)**: `BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `PAXGUSDT` (`PAXG` is a Paxos gold-backed token, distinct from spot gold `XAU/USD`) across `1d`, `4h` (last 6,570 bars / 3 years) and `1h` (last 8,760 bars / 1 year), plus custom local OHLCV `.csv` files.
+
+---
+
+## Try it on Glama
+
+This server is listed on Glama: https://glama.ai/mcp/servers/drakkB/strategyarena-pine-mcp. There you can:
+
+- browse the server's tools and check its quality score;
+- test the server online with [MCP Inspector](https://glama.ai/mcp/inspector) before installing it.
 
 ---
 
