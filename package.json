@@ -1,0 +1,37 @@
+{
+  "name": "strategyarena-pine-mcp",
+  "version": "1.0.0",
+  "description": "Local offline MCP server and CLI for Pine Script v4/v5/v6 compilation, 4-probe execution-bias detection, 15x15 parameter cliff scanning on pre-cut training data, and 80/20 sealed evaluation (Strategy Arena sa-pine-vm WebAssembly, 6 Binance markets, zero cloud upload).",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "strategyarena-pine-mcp": "./bin/sa-pine-mcp.mjs",
+    "sa-pine-mcp": "./bin/sa-pine-mcp.mjs"
+  },
+  "main": "./src/engine.mjs",
+  "files": [
+    "bin/",
+    "src/",
+    "wasm/",
+    "data/",
+    "README.md",
+    "LICENSE",
+    "NOTICE-DATA.txt"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "pine-script",
+    "tradingview",
+    "backtesting",
+    "out-of-sample",
+    "webassembly",
+    "strategyarena"
+  ],
+  "homepage": "https://strategyarena.io/lab-mcp#pine-mcp-wasm",
+  "author": "Strategy Arena (Tendil Courtage / ScoreZenith)",
+  "license": "MIT",
+  "dependencies": {}
+}

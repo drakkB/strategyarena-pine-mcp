@@ -1,0 +1,27 @@
+MIT License (Connector, MCP Server & CLI Wrapper)
+
+Copyright (c) 2026 Strategy Arena (Tendil Courtage / ScoreZenith)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of the JavaScript/Node.js MCP connector and CLI files (`bin/` and `src/`) in
+this package to deal in those files without restriction, including without
+limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of those files, subject to the following
+conditions:
+
+The above copyright notice, this permission notice, and NOTICE-DATA.txt shall
+be included in all copies or substantial portions of the Software.
+
+Note on bundled artefacts (see NOTICE-DATA.txt for details):
+1. `wasm/sa_pine_vm_bg.wasm` is the compiled WebAssembly binary of the Strategy
+   Arena Pine Script virtual machine, redistributed free of charge for local
+   offline research and evaluation; its Rust source code is not part of this
+   MIT source grant.
+2. `data/*.bin.gz` contain historical public Binance OHLCV candle slices
+   distributed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+   International (CC BY-NC-SA 4.0).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. EDUCATIONAL RESEARCH ON
+PAST DATA ONLY — NOT FINANCIAL OR INVESTMENT ADVICE.
