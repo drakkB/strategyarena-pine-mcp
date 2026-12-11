@@ -83,6 +83,27 @@ export function wasm_analyze_pine_market(source, flat_ohlcv, ts_ms, fallback_fee
 }
 
 /**
+ * Lot calibrage C-2 (10/12/2026) : calcul direct en WASM du compteur Geyer 271 A sur une série de rendements scellés,
+ * permettant la vérification directe de parité JS/WASM à 1e-12.
+ * @param {Float64Array} strategy_returns
+ * @returns {string}
+ */
+export function wasm_effective_observations_271a(strategy_returns) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passArrayF64ToWasm0(strategy_returns, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.wasm_effective_observations_271a(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * @param {string} source
  * @param {Float64Array} flat_ohlcv
  * @param {Float64Array} ts_ms

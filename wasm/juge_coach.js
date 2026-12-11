@@ -73,13 +73,17 @@ export function marches(r, opts = {}) {
 // lot juge-judgemode : mode à la racine (ancien moteur) ou dans verdict
   const certified = (v.judgeMode || r.judgeMode) === 'certified';
   const ev = st.independentEvents244a || {};
-  // Activité : trades scellés et d'entraînement ; en mode certifié, les événements indépendants.
+  // Activité : trades scellés et d'entraînement ; en mode certifié, les observations indépendantes effectives (v2 Geyer) ou événements v1.
+  const effLow = certified && reasons.has('effective_observations_below_30');
   const evLow = certified && reasons.has('independent_events_below_30');
-  const actOk = nS >= MIN_TRADES && (nT == null || nT >= MIN_TRADES) && !evLow;
+  const eff = ev.effectiveObservations271a || {};
+  const actOk = nS >= MIN_TRADES && (nT == null || nT >= MIN_TRADES) && !evLow && !effLow;
   let fr, en;
   if (nS < MIN_TRADES) { fr = `Seulement ${nS} trades sur la période jamais vue, il en faut ${MIN_TRADES}.`; en = `Only ${nS} trades on the period it never saw, ${MIN_TRADES} are needed.`; }
   else if (nT != null && nT < MIN_TRADES) { fr = `Seulement ${nT} trades sur l’entraînement, il en faut ${MIN_TRADES}.`; en = `Only ${nT} trades on training, ${MIN_TRADES} are needed.`; }
+  else if (effLow) { fr = `${f(eff.effectiveObservations, 1, false)} observations indépendantes effectives (${eff.barsInPosition ?? '—'} barres exposées, τ = ${f(eff.autocorrelationTime, 2, false)}), il en faut ${eff.minimumForSurvives ?? 30} en mode certifié.`; en = `${f(eff.effectiveObservations, 1, true)} effective independent observations (${eff.barsInPosition ?? '—'} bars in position, τ = ${f(eff.autocorrelationTime, 2, true)}), ${eff.minimumForSurvives ?? 30} needed in certified mode.`; }
   else if (evLow) { fr = `${ev.events} événements indépendants, il en faut ${ev.minimumForSurvives ?? 30} en mode certifié.`; en = `${ev.events} independent events, ${ev.minimumForSurvives ?? 30} needed in certified mode.`; }
+  else if (certified && ev.eventsRule === 'v2' && num(eff.effectiveObservations)) { fr = `${nS} trades sur la période jamais vue (il en faut ${MIN_TRADES}), ${f(eff.effectiveObservations, 1, false)} observations effectives (seuil certifié : ${eff.minimumForSurvives ?? 30}).`; en = `${nS} trades on the period it never saw (${MIN_TRADES} needed), ${f(eff.effectiveObservations, 1, true)} effective observations (certified threshold: ${eff.minimumForSurvives ?? 30}).`; }
   else { fr = `${nS} trades sur la période jamais vue (il en faut ${MIN_TRADES}).`; en = `${nS} trades on the period it never saw (${MIN_TRADES} needed).`; }
   add('activite', actOk ? 'ok' : 'ko', fr, en);
   // Le moteur s'arrête à l'activité : les autres marches ne sont pas jugées.
@@ -160,7 +164,7 @@ export function blocs(r, m, unit, EN, opts = {}) {
   if (rs.has('holdout_reopened') || rs.has('holdout_period_already_seen')) manque.push(EN ? 'Certified mode: this sealed period was already opened.' : 'Mode certifié : cette période scellée avait déjà été ouverte.');
   // Autres unités : pour la même règle, une unité plus courte donne en général plus de trades.
   const other = opts.csv ? (EN ? 'a longer candle file' : 'un fichier de bougies plus long')
-    : unit === '1d' ? (EN ? '4h or 1h' : '4h ou 1h') : unit === '4h' ? (EN ? '1h, or 1D (full history)' : '1h, ou 1D (tout l’historique)') : (EN ? '4h (3 years) or 1D (full history)' : '4h (3 ans) ou 1D (tout l’historique)');
+    : unit === '1d' ? (EN ? '4h or 1h' : '4h ou 1h') : unit === '4h' ? (EN ? '1h, or 1D (full history)' : '1h, ou 1D (tout l’historique)') : (EN ? '4h (up to 20,000 candles) or 1D (full history)' : '4h (jusqu’à 20 000 bougies) ou 1D (tout l’historique)');
   const firstKo = ['activite', 'detention', 'essais', 'hasard'].find((k) => by[k] && by[k].state === 'ko');
   let suite;
   if (rs.has('approximate_reading_v71')) {

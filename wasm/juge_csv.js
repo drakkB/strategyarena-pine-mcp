@@ -7,8 +7,8 @@
 // Règle du juge (judge.rs, MIN_WINDOW_BARS / MAX_WINDOW_BARS de proof_bridge.rs) : fenêtre de 300 à 20 000 barres.
 export const MIN_BARS = 300;
 export const MAX_BARS = 20000;
-// Budget de calcul (navigateur, mobiles) : comme le jeu BTCUSDT servi, au plus 8 760 barres sous le jour (1 an de 1h).
-export const MAX_BARS_INTRADAY = 8760;
+// Budget de calcul (navigateur, mobiles) : comme le jeu BTCUSDT servi, au plus 26 280 barres sous le jour (3 ans de 1h).
+export const MAX_BARS_INTRADAY = 26280;
 
 const NAMES = {
   time: ['time', 'date', 'datetime', 'date/time', 'timestamp', 'open time', 'opentime', 'open_time', 'heure', 'temps'],

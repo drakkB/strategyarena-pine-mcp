@@ -19,19 +19,33 @@
 // l'ancien moteur les calcule et que le serveur des cartes les reconnaît (backend/juge_cartes.py, DATASETS).
 // Lot juge-donnees-v4 (08/12/2026) : v4 = jeu des nouveaux jugements (défaut) ; v3 = jeu des verdicts publiés avant le lot,
 // choisi par ctx.donnees === 'v3' (rejeu, &donnees=v3). Les deux tables restent : un verdict v3 rejoué garde son empreinte.
+// Lot calibrage C-1/C-2 (10/12/2026) : DATASET_FP_V4W1 conserve les empreintes des fenêtres 6 570 (4h) et 8 760 (1h) de data/v4
+// pour le rejeu à l'identique (`ctx.donnees === 'v4w1'`) ; DATASET_FP_V4W2 porte les nouvelles fenêtres pluriannuelles par défaut.
 const DATASET_FP_V3 = {
   '1d': '3be459bb7df833d5236aee93b3fcaf19f3b6134b1d0cf5c0c05ca7d427734984',
   '4h': '8a0dd05e5cfd7aa0da263941f6e24d8b70c92a580ad60924c715a943637aed24',
   '1h': '5811224b3fcdf8a537ae90ab122a797dbd93f949dd99447588ad4f9d81f6d1f5',
 };
-const DATASET_FP_V4 = {
+const DATASET_FP_V4W1 = {
   '1d': '9180752587f05552c806c69c0cc4a0446069164a37ba061c9b76eaca4cc2b731',
   '4h': '636ca673f841fbbbfcd39122a2872faf1a31bb1582baa4e30073622db46ff1f4',
   '1h': '1951a5fcd53475637bc6de6da9bf75a7aae9e7535c75cc10adabe30552ae7ab9',
 };
+export const DATASET_FP_V4W2_13140 = {
+  '1d': '9180752587f05552c806c69c0cc4a0446069164a37ba061c9b76eaca4cc2b731',
+  '4h': '3f00e503b2c9f8a6462ad36f69c95f99ae9cb96612fbbaa4b5258265c390670c',
+  '1h': 'dedbb4615525f5f6ca68a1ad8bc2e9a5c1f356a1f8febec5f54444bf7273c4eb',
+};
+export const DATASET_FP_V4W2_20000 = {
+  '1d': '9180752587f05552c806c69c0cc4a0446069164a37ba061c9b76eaca4cc2b731',
+  '4h': '3a5f45faf1c8e67f92ed60a7e36feff326c8f0fef5ef63e5550092623f533df0',
+  '1h': 'dedbb4615525f5f6ca68a1ad8bc2e9a5c1f356a1f8febec5f54444bf7273c4eb',
+};
+const DATASET_FP_V4W2 = DATASET_FP_V4W2_20000;
 const CODE = { survives: 'survives', inconclusive: 'inconclusive', no_edge_evidence: 'mirage', mirage: 'mirage', insufficient_activity: 'insufficient_activity' };
 const MIN_TRADES = 10;
 const MIN_INDEPENDENT_EVENTS = 30;
+export const EFFECTIVE_OBSERVATIONS_RULE_271A = "effective observations = bars in position on the test period / integrated autocorrelation time of the rule's returns on those bars (Geyer initial positive sequence, at most 2 000 lags); fewer than 30 never read survives";
 // Lot C : tout code d'approximation émis par sa-pine-vm (wasm_analyze_pine_certified) interdit un verdict certifié direct et
 // déclenche le repli vers v271r. PINE_DEFAULT_QTY_COMPOUNDED (100 % du capital quand aucune taille n'est déclarée) est la
 // convention commune aux deux moteurs en certifié (PINE_DEFAULT_QTY_ONE_CONTRACT dans #fill-note).
@@ -400,6 +414,62 @@ export function countIndependentEvents(sealedTrades) {
   return { events, closedTrades: sealedTrades.length, maxHoldBars: maxHold };
 }
 
+// Lot calibrage C-2 (10/12/2026) : portage JS à l'identique (parité <= 1e-12 avec Rust/WASM `compute_effective_observations_271a`)
+// de la mesure de la vague 271 A de la Lab (`proof_v5_244a.rs:377-395`) : barres exposées divisées par le temps d'autocorrélation
+// intégré τ de Geyer (séquence positive initiale par paires de retards `(k, k+1)`, au plus 2 000 retards).
+export function computeEffectiveObservations271a(strategyReturns) {
+  const held = [];
+  if (strategyReturns && typeof strategyReturns.length === 'number') {
+    for (let i = 0; i < strategyReturns.length; i++) {
+      const r = Number(strategyReturns[i]);
+      if (r !== 0 && Number.isFinite(r)) held.push(r);
+    }
+  }
+  const n = held.length;
+  let tau = 1.0;
+  if (n >= 10) {
+    let sum = 0.0;
+    for (let i = 0; i < n; i++) sum += held[i];
+    const mean = sum / n;
+    const a = new Float64Array(n);
+    let vSum = 0.0;
+    for (let i = 0; i < n; i++) {
+      const x = held[i] - mean;
+      a[i] = x;
+      vSum += x * x;
+    }
+    const v = vSum / n;
+    if (v > 0.0) {
+      const dot = (k) => {
+        let s = 0.0;
+        const m = n - k;
+        for (let i = 0; i < m; i++) s += a[i] * a[i + k];
+        return s;
+      };
+      const limit = Math.min(Math.floor(n / 2), 2000);
+      let k = 1;
+      while (k < limit) {
+        const g = (dot(k) + dot(k + 1)) / (n * v);
+        if (g <= 0.0) break;
+        tau += 2.0 * g;
+        k += 2;
+      }
+    }
+  }
+  const effective = n / tau;
+  const round2 = (x) => (!Number.isFinite(x) ? 0 : Math.round(x * 100) / 100);
+  const round4 = (x) => (!Number.isFinite(x) ? 0 : Math.round(x * 10000) / 10000);
+  return {
+    barsInPosition: n,
+    autocorrelationTime: round4(tau),
+    effectiveObservations: round2(effective),
+    autocorrelationTimeRaw: tau,
+    effectiveObservationsRaw: effective,
+    minimumForSurvives: MIN_INDEPENDENT_EVENTS,
+    rule: EFFECTIVE_OBSERVATIONS_RULE_271A,
+  };
+}
+
 // Lot C : premier code d'approximation incompatible avec le mode certifié, ou null si la lecture est exacte.
 export function firstCertifiedApproximation(warnings) {
   for (const w of warnings || []) {
@@ -455,16 +525,23 @@ const iso = (ms) => (num(ms) ? new Date(ms).toISOString() : undefined);
 // verdict, jamais à la place de « résiste ». Mode certifié : la règle des 30 événements indépendants (une condition de
 // « résiste » qui ne compare pas à la détention) vaut aussi pour le mot.
 export const WORD_292 = 'better_at_equal_exposure';
-function equalExposure292(b, certified, indep) {
+function equalExposure292(b, certified, indep, eff271a, eventsRule) {
   if (!b || typeof b !== 'object' || typeof b.word !== 'string') return undefined;
   const s = b.sealed || {}, g = s.growth || {};
   const out = { word: b.word, missing: Array.isArray(b.missing) ? b.missing.slice() : [], criterion: b.criterion,
     exposurePct: s.exposurePct, rulePct: s.rulePct, holdingPct: s.holdingPct, holdingAtEqualExposurePct: s.holdingAtEqualExposurePct,
     ruleMaxDrawdownPct: s.ruleMaxDrawdownPct, holdingMaxDrawdownPct: s.holdingMaxDrawdownPct,
     pValuePct: g.pValuePct, alphaPct: g.alphaPct, decision: g.decision, simulations: g.simulations };
-  if (out.word === WORD_292 && certified && !(indep && typeof indep.events === 'number' && indep.events >= MIN_INDEPENDENT_EVENTS)) {
-    out.word = 'not_yet';
-    out.missing.push('independent_events_below_30');
+  if (out.word === WORD_292 && certified) {
+    if (eventsRule === 'v2') {
+      if (!(eff271a && typeof eff271a.effectiveObservations === 'number' && eff271a.effectiveObservations >= MIN_INDEPENDENT_EVENTS)) {
+        out.word = 'not_yet';
+        out.missing.push('effective_observations_below_30');
+      }
+    } else if (!(indep && typeof indep.events === 'number' && indep.events >= MIN_INDEPENDENT_EVENTS)) {
+      out.word = 'not_yet';
+      out.missing.push('independent_events_below_30');
+    }
   }
   return out;
 }
@@ -516,7 +593,9 @@ export function adapter(raw, ctx) {
     judgeGaps: gaps(v.warnings), gaps: [], inputs: [], higherTimeframes: [],
     approximations,
   };
-  const dsFp = (ctx.csv && ctx.csv.sha256) ? String(ctx.csv.sha256) : ((ctx.donnees === 'v3' ? DATASET_FP_V3 : DATASET_FP_V4)[ctx.unit] || '');
+  const fpTable = ctx.donnees === 'v3' ? DATASET_FP_V3 : (ctx.donnees === 'v4w1' ? DATASET_FP_V4W1 : DATASET_FP_V4W2);
+  const dsFp = (ctx.csv && ctx.csv.sha256) ? String(ctx.csv.sha256) : (fpTable[ctx.unit] || '');
+  const eventsRule = (ctx.eventsRule === 'v1' || ctx.donnees === 'v3' || ctx.donnees === 'v4w1') ? 'v1' : 'v2';
   const base = { ok: true, moteur: 'pine-vm', schema: 'sa.judge.verdict.v254', engineSchema: v.schema || 'sa.pine_vm.verdict.v1',
     scriptSha256: ctx.scriptSha256 || '', datasetFingerprintSha256: dsFp, feeBps: fee, judgeMode, execution,
     pineVersion: raw.pine_version || '', scriptTitle: raw.script_title || '' };
@@ -528,9 +607,34 @@ export function adapter(raw, ctx) {
       message: `The training part made ${tr.trades} trades (at least ${MIN_TRADES} are needed to judge it): the test period was not opened.` } }) };
   }
   const sealedTrades = (raw.sealed_trades || []).map(trade);
-  // Lot C : événements indépendants calculés et publiés en certifié seulement (mode libre : sortie inchangée).
+  // Lot C + C-2 (10/12/2026) : en mode certifié, `eventsRule === 'v2'` lit le compteur Geyer 271 A (`effective_observations_271a >= 30`)
+  // exposé par le moteur Rust/WASM (ou recalculé à l'identique en JS), tandis que `eventsRule === 'v1'` conserve `countIndependentEvents`
+  // pour rejouer à l'identique les badges certifiés déjà publiés.
   const indep = certified ? countIndependentEvents(sealedTrades) : null;
-  const indepObj = indep ? { events: indep.events, closedTrades: indep.closedTrades, maxHoldBars: indep.maxHoldBars, axis: 'bars', minimumForSurvives: MIN_INDEPENDENT_EVENTS } : null;
+  const rawEff = certified
+    ? (v.effective_observations_271a && typeof v.effective_observations_271a === 'object'
+        ? v.effective_observations_271a
+        : (Array.isArray(v.sealed_strategy_returns) ? computeEffectiveObservations271a(v.sealed_strategy_returns) : null))
+    : null;
+  const eff271a = rawEff ? {
+    barsInPosition: rawEff.barsInPosition,
+    autocorrelationTime: rawEff.autocorrelationTime,
+    effectiveObservations: rawEff.effectiveObservations,
+    minimumForSurvives: rawEff.minimumForSurvives ?? MIN_INDEPENDENT_EVENTS,
+    rule: rawEff.rule || EFFECTIVE_OBSERVATIONS_RULE_271A,
+  } : null;
+  const useGeyerV2 = certified && eventsRule === 'v2' && eff271a && num(eff271a.effectiveObservations);
+  const indepObj = indep ? Object.assign(
+    {
+      events: indep.events,
+      closedTrades: indep.closedTrades,
+      maxHoldBars: indep.maxHoldBars,
+      axis: 'bars',
+      minimumForSurvives: MIN_INDEPENDENT_EVENTS,
+      eventsRule: useGeyerV2 ? 'v2' : 'v1',
+    },
+    eff271a ? { effectiveObservations271a: eff271a } : {}
+  ) : null;
   const dsr = v.train_dsr_pct, p = num(v.spa_p_value) ? v.spa_p_value * 100 : undefined;
   const gate = (id) => (v.gates || []).find((g) => g.id === id);
   const spaGate = gate('stationary_spa');
@@ -553,12 +657,17 @@ export function adapter(raw, ctx) {
     reasons.push('approximate_reading_v71');
     if (code === 'survives') code = 'inconclusive';
   }
-  // Lot C : règle certifiée independent_events_below_30, identique à sa_judge_wasm/src/judge.rs:555-567.
+  // Lot C + C-2 : règle certifiée (`effective_observations_below_30` en v2, `independent_events_below_30` en v1).
   let stepsPassed = v.steps_passed;
-  if (certified && (code === 'survives' || code === 'inconclusive') && indep.events < MIN_INDEPENDENT_EVENTS) {
-    reasons.push('independent_events_below_30');
-    if (code === 'survives') code = 'inconclusive';
-    if (typeof stepsPassed === 'number' && stepsPassed > 0) stepsPassed = Math.max(0, stepsPassed - 1);
+  if (certified && (code === 'survives' || code === 'inconclusive')) {
+    const failedCertActivity = useGeyerV2
+      ? (eff271a.effectiveObservations < MIN_INDEPENDENT_EVENTS)
+      : (indep.events < MIN_INDEPENDENT_EVENTS);
+    if (failedCertActivity) {
+      reasons.push(useGeyerV2 ? 'effective_observations_below_30' : 'independent_events_below_30');
+      if (code === 'survives') code = 'inconclusive';
+      if (typeof stepsPassed === 'number' && stepsPassed > 0) stepsPassed = Math.max(0, stepsPassed - 1);
+    }
   }
   const split = v.split_bar;
   const statistics = {
@@ -569,9 +678,21 @@ export function adapter(raw, ctx) {
         spaResolution246d: { alphaPct: 5, decision: spaOk ? 'significant' : 'not_significant' } } : { status: 'missing' },
     };
   if (indepObj) { statistics.independentEvents244a = indepObj; statistics.independentEvents = indepObj; }
+  const verdictOut = { code, reasons, judgeMode, alphaPct: 5, trials: v.effective_trials || 1, regime: 'fixed_rule_preregistered_v1',
+    stepsPassed, stepsTotal: v.steps_total };
+  if (certified) {
+    verdictOut.eventsRule = useGeyerV2 ? 'v2' : 'v1';
+    if (eff271a) {
+      verdictOut.eventGate271a = {
+        reads: useGeyerV2 ? 'effective_observations' : 'independent_events',
+        effectiveObservations: eff271a.effectiveObservations,
+        events: indep ? indep.events : undefined,
+        minimum: MIN_INDEPENDENT_EVENTS,
+      };
+    }
+  }
   return { result: Object.assign(base, {
-    verdict: { code, reasons, judgeMode, alphaPct: 5, trials: v.effective_trials || 1, regime: 'fixed_rule_preregistered_v1',
-      stepsPassed, stepsTotal: v.steps_total },
+    verdict: verdictOut,
     window: { startIndex: 0, bars: n, trainBars: split, endIndexInclusive: n - 1, holdoutPercent: 20 },
     train: { trades: tr.trades, pnlPct: tr.return_pct, winRatePct: tr.win_rate_pct, maxDrawdownPct: tr.max_drawdown_pct },
     holdout: { bars: s.bars, trades: s.trades, closedTrades: s.trades, pnlPct: s.return_pct, buyHoldPct: s.buy_hold_return_pct,
@@ -579,7 +700,7 @@ export function adapter(raw, ctx) {
       endIndexInclusive: n - 1, firstTimestamp: iso(ts[split]), lastTimestamp: iso(ts[n - 1]) },
     statistics,
     sealedTrades,
-    equalExposure292: equalExposure292(v.equal_exposure_292, certified, indep),
+    equalExposure292: equalExposure292(v.equal_exposure_292, certified, indep, eff271a, useGeyerV2 ? 'v2' : 'v1'),
     sealedReplay292: sealedReplay292(v.sealed_replay_292),
   }) };
 }

@@ -1,11 +1,11 @@
-ATTRIBUTION & DATA LICENCE NOTICE (strategyarena-pine-mcp 1.0.0)
+ATTRIBUTION & DATA LICENCE NOTICE (strategyarena-pine-mcp 1.0.1)
 
 1. Market candle slices (`data/*.bin.gz`, `data/slices_manifest.json`)
    - Origin: Binance public spot klines (`data-api.binance.vision /api/v3/klines`),
      closed candles only, fetched 8–9 December 2026 (`data/v4` reference set of
      the Strategy Arena online judge).
    - Markets included: BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, PAXGUSDT
-     across 1d, 4h (last 6,570 candles / 3 years) and 1h (last 8,760 candles / 1 year).
+     across 1d, 4h (last 20,000 candles, or all available on younger markets) and 1h (last 26,280 candles / 3 years).
    - Note on PAXGUSDT: PAXG is a gold-backed token issued by Paxos, distinct from
      spot gold (XAU/USD).
    - Licence of our derived slices: Creative Commons Attribution-NonCommercial-ShareAlike
@@ -14,8 +14,8 @@ ATTRIBUTION & DATA LICENCE NOTICE (strategyarena-pine-mcp 1.0.0)
      SHA-256 verified by Strategy Arena (https://strategyarena.io).
 
 2. WebAssembly Pine VM (`wasm/sa_pine_vm_bg.wasm`)
-   - Version: `sa-pine-vm` wave 292-sca (10 December 2026),
-     SHA-256 `f96756f32f8a3c1e26097518c3fc323f7e5973a17ca70f2a0371e645b2e86dce`.
+   - Version: `sa-pine-vm` wave 292-c1c2 (11 December 2026),
+     SHA-256 `212cd971dde17ffe1c1dbe83f090b47b803f32b8d4cbb3949fc8d3fc566a1a94`.
    - Provided free of charge for local offline evaluation. Zero network calls are
      made by this package at runtime. No tool places broker orders, opens
      TradingView, publishes code or initiates a payment.

@@ -1,13 +1,13 @@
-# `strategyarena-pine-mcp` (v1.0.0)
+# `strategyarena-pine-mcp` (v1.0.1)
 
 [![drakkB/strategyarena-pine-mcp MCP server](https://glama.ai/mcp/servers/drakkB/strategyarena-pine-mcp/badges/score.svg)](https://glama.ai/mcp/servers/drakkB/strategyarena-pine-mcp)
 
 Local, 100% offline **Model Context Protocol (MCP) stdio server & CLI** for **Pine Script (v4, v5 & v6)** compilation, 4-probe differential execution-bias scanning, 15×15 parameter cliff mapping on pre-cut training candles, and 80/20 causal sealed evaluation.
 
-- **Engine**: Strategy Arena `sa-pine-vm` WebAssembly (`292-sca`, SHA-256 `f96756f3…`), identical to the [Strategy Arena online judge](https://strategyarena.io/en/strategy-judge).
+- **Engine**: Strategy Arena `sa-pine-vm` WebAssembly (`292-c1c2`, SHA-256 `212cd971…`), identical to the [Strategy Arena online judge](https://strategyarena.io/en/strategy-judge).
 - **Zero external npm dependencies** (`dependencies: {}`, Node.js 18+).
 - **Zero network calls at runtime**: your Pine Script code, CSV candles and results never leave your machine. No tool places broker orders, opens TradingView, publishes code or initiates a payment.
-- **6 embedded Binance spot markets (`data/v4` up to Dec 2026)**: `BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `PAXGUSDT` (`PAXG` is a Paxos gold-backed token, distinct from spot gold `XAU/USD`) across `1d`, `4h` (last 6,570 bars / 3 years) and `1h` (last 8,760 bars / 1 year), plus custom local OHLCV `.csv` files.
+- **6 embedded Binance spot markets (`data/v4` up to Dec 2026)**: `BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `PAXGUSDT` (`PAXG` is a Paxos gold-backed token, distinct from spot gold `XAU/USD`) across `1d`, `4h` (last 20,000 bars, about 9.1 years on BTCUSDT; all available bars on younger markets) and `1h` (last 26,280 bars / 3 years), plus custom local OHLCV `.csv` files.
 
 ---
 
@@ -24,7 +24,7 @@ This server is listed on Glama: https://glama.ai/mcp/servers/drakkB/strategyaren
 
 ### Claude Code
 ```bash
-claude mcp add strategyarena-pine -- npx -y https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.0.tgz
+claude mcp add strategyarena-pine -- npx -y https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.1.tgz
 ```
 
 ### Cursor (`~/.cursor/mcp.json`) or Claude Desktop (`claude_desktop_config.json`)
@@ -35,7 +35,7 @@ claude mcp add strategyarena-pine -- npx -y https://strategyarena.io/static/mcp/
       "command": "npx",
       "args": [
         "-y",
-        "https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.0.tgz"
+        "https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.1.tgz"
       ]
     }
   }
@@ -46,7 +46,7 @@ claude mcp add strategyarena-pine -- npx -y https://strategyarena.io/static/mcp/
 ```toml
 [mcp_servers.strategyarena_pine]
 command = "npx"
-args = ["-y", "https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.0.tgz"]
+args = ["-y", "https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.1.tgz"]
 startup_timeout_sec = 20.0
 tool_timeout_sec = 60.0
 ```
@@ -61,7 +61,7 @@ tool_timeout_sec = 60.0
       "command": [
         "npx",
         "-y",
-        "https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.0.tgz"
+        "https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.1.tgz"
       ],
       "enabled": true
     }
@@ -87,16 +87,16 @@ tool_timeout_sec = 60.0
 
 ```bash
 # List embedded markets & cut dates
-npx -y https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.0.tgz markets
+npx -y https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.1.tgz markets
 
 # Pre-cut training check: compile + 4 anti-bias probes + 15x15 cliff (0 sealed bars read)
-npx -y https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.0.tgz check my_rule.pine --market ETHUSDT --tf 4h
+npx -y https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.1.tgz check my_rule.pine --market ETHUSDT --tf 4h
 
 # Final 80/20 sealed evaluation
-npx -y https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.0.tgz judge my_rule.pine --market BTCUSDT --tf 1d
+npx -y https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.1.tgz judge my_rule.pine --market BTCUSDT --tf 1d
 
 # Export 15-column TradingView "List of trades" CSV
-npx -y https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.0.tgz export-csv my_rule.pine --market BTCUSDT --tf 4h --out trades.csv
+npx -y https://strategyarena.io/static/mcp/pine-vm/strategyarena-pine-mcp-1.0.1.tgz export-csv my_rule.pine --market BTCUSDT --tf 4h --out trades.csv
 ```
 
 ---

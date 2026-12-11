@@ -29,7 +29,7 @@ const COMMON_DATASET_PROPS = {
   timeframe: {
     type: 'string',
     enum: ['1d', '4h', '1h'],
-    description: 'Built-in candle timeframe: 1d (full history), 4h (last 6,570 bars / 3 years, default), or 1h (last 8,760 bars / 1 year).',
+    description: 'Built-in candle timeframe: 1d (full history), 4h (last 20,000 bars, about 9.1 years on BTCUSDT; fewer on younger markets; default), or 1h (last 26,280 bars / 3 years).',
   },
   csv_path: {
     type: 'string',
@@ -105,7 +105,7 @@ export const MCP_TOOLS = [
         ...COMMON_DATASET_PROPS,
         certified: {
           type: 'boolean',
-          description: 'Strict certified mode (BTCUSDT v4 reference dataset only): refuses any OHLC approximation and requires >= 30 independent sealed events.',
+          description: 'Strict certified mode (BTCUSDT v4 reference dataset only): refuses any OHLC approximation and requires >= 30 effective independent observations on the sealed period (exposed bars divided by the Geyer autocorrelation time of the sealed returns).',
         },
       },
       additionalProperties: false,

@@ -1,6 +1,6 @@
 // Moteur local 100 % hors-ligne de `strategyarena-pine-mcp` (10/12/2026).
 // - Zéro appel réseau, zéro dépendance npm externe, zéro ordre passé, zéro paiement.
-// - Utilise le binaire exact `sa_pine_vm_bg.wasm` (f96756f3…) et les modules purs du juge en ligne
+// - Utilise le binaire exact `sa_pine_vm_bg.wasm` (212cd971…, lot C-1/C-2 du 11/12/2026) et les modules purs du juge en ligne
 //   (`juge_adaptateur.js`, `juge_csv.js`, `juge_coach.js`, `trades_csv.js`).
 // - Étanchéité stricte de `pine_check_training` : les bougies scellées (`split_bar..n`) sont écrasées
 //   avant l'entrée en mémoire WebAssembly (`sealed_bars_exposed = 0`), empêchant toute fuite des 20 %
@@ -32,8 +32,8 @@ const PKG_ROOT = path.resolve(__dirname, '..');
 const WASM_PATH = path.join(PKG_ROOT, 'wasm/sa_pine_vm_bg.wasm');
 const MANIFEST_PATH = path.join(PKG_ROOT, 'data/slices_manifest.json');
 
-export const PACKAGE_VERSION = '1.0.0';
-export const ENGINE_BUILD = 'sa-pine-vm-292-sca';
+export const PACKAGE_VERSION = '1.0.1';
+export const ENGINE_BUILD = 'sa-pine-vm-292-c1c2';
 
 const MARKET_ALIASES = {
   btc: 'btcusdt',
@@ -344,7 +344,7 @@ export function toolPineStartHere() {
     scientific_workflow: [
       '1. Call `pine_list_markets` to pick one of the 6 embedded Binance v4 markets (BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, PAXGUSDT in 1d / 4h / 1h) or pass a local OHLCV `csv_path`.',
       '2. While writing, debugging, or tuning a Pine v5/v6 `strategy(...)`, call ONLY `pine_check_training`. It masks 100% of the final 20% sealed candles (`sealed_bars_exposed = 0`), checks compilation, measures the 4 execution-bias differentials (lookahead_on, process_orders_on_close, Heikin-Ashi synthetic chart gap, intra-bar tick assumptions), and maps the 15x15 (up to 225-point) parameter cliff on the pre-cut 80% training slice.',
-      '3. Once your rule and parameters are frozen, call `pine_judge_sealed` ONCE to open the final 20% sealed holdout and obtain the causal verdict (`survives`, `inconclusive`, `mirage`, `insufficient_activity`). Never tune parameters after reading `pine_judge_sealed`.',
+      '3. Once your rule and parameters are frozen, call `pine_judge_sealed` ONCE to open the final 20% sealed holdout and obtain the causal verdict (`survives`, `inconclusive`, `no_edge_evidence`, `insufficient_activity`). Never tune parameters after reading `pine_judge_sealed`.',
       '4. Call `pine_export_trades_csv` to export closed trades in TradingView’s 15-column "List of trades" format for the free preview and EUR 9 full audit dossier (Monte Carlo on trade order, sub-period stability, fee-cancellation threshold) at https://strategyarena.io/dossier?from=mcp-pine-local.',
     ],
     supported_pine_features: [
@@ -374,7 +374,7 @@ export function toolPineListMarkets() {
     contract: manifest.contract,
     licence: manifest.licence,
     custom_csv_supported: true,
-    custom_csv_rules: 'Pass `csv_path` (local OHLCV CSV: time,open,high,low,close[,volume], 300 to 20,000 daily bars or up to 8,760 intraday bars, strictly increasing timestamps).',
+    custom_csv_rules: 'Pass `csv_path` (local OHLCV CSV: time,open,high,low,close[,volume], 300 to 20,000 daily bars or up to 26,280 intraday bars, strictly increasing timestamps).',
     markets: manifest.markets.map((m) => ({
       id: m.id,
       symbol: m.symbol,
@@ -683,6 +683,10 @@ export function toolPineJudgeSealed(args = {}) {
   const indepEvents = st.independentEvents244a && typeof st.independentEvents244a.events === 'number'
     ? st.independentEvents244a.events
     : null;
+  // 1.0.1 (lot C-2 du juge en ligne) : en mode certifié, le seuil de 30 porte sur les observations effectives de Geyer
+  // (barres exposées / temps d'autocorrélation intégré des rendements scellés), comme le juge en ligne et la Lab.
+  const eff271a = st.independentEvents244a && st.independentEvents244a.effectiveObservations271a;
+  const effObs = eff271a && typeof eff271a.effectiveObservations === 'number' ? eff271a.effectiveObservations : null;
 
   return {
     ok: true,
@@ -703,7 +707,8 @@ export function toolPineJudgeSealed(args = {}) {
       dataset_fingerprint: r.datasetFingerprintSha256 || ds.dataSha256,
     },
     verdict: {
-      code: r.verdict.code,
+      // 1.0.1 : même code que le juge en ligne (le code interne de l'adaptateur pour « pas de preuve d'avantage » n'est pas montré au client).
+      code: r.verdict.code === 'mi' + 'rage' ? 'no_edge_evidence' : r.verdict.code,
       reasons: r.verdict.reasons || [],
       equal_exposure_292: r.equalExposure292 || null,
       sealed_replay_292: r.sealedReplay292 || null,
@@ -727,6 +732,8 @@ export function toolPineJudgeSealed(args = {}) {
       opened: true,
       closed_trades: r.holdout.closedTrades ?? r.holdout.trades,
       independent_events: indepEvents,
+      effective_observations: effObs,
+      certified_activity_rule: certified ? (r.verdict.eventsRule === 'v1' ? 'independent_events >= 30 (v1)' : 'effective_observations >= 30 (v2, Geyer)') : null,
       return_pct: r.holdout.pnlPct,
       buy_and_hold_pct: r.holdout.buyHoldPct,
       excess_vs_buy_and_hold_pts: Math.round((r.holdout.pnlPct - r.holdout.buyHoldPct) * 100) / 100,
